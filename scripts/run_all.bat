@@ -1,7 +1,9 @@
 @echo off
 REM Build every program and run all experiments on Windows (MSYS2 g++ in PATH).
-REM Usage:  scripts\run_all.bat [N] [reps] [N_iter]
+REM Usage:  scripts\run_all.bat [N] [reps] [N_iter] [machine]
 REM         defaults: N = 100000000, reps = 5, N_iter = 10000000
+REM         machine: short name used in the speed-up file name, e.g. intel_i7
+REM         (the speed-up program always runs N = 1, 10 and 100 million)
 REM Note: the CSV files in results\raw\ are overwritten with the new run.
 setlocal
 cd /d "%~dp0\.."
@@ -43,7 +45,9 @@ echo == 3b. Atomic / reduction ==
 ..\..\bin\stats_reduction_atomic.exe %N% %REPS% %SEED% %N_ITER%
 
 echo == 4. Scalability ==
-..\..\bin\stats_speedup.exe %N% %REPS% %SEED% %N_ITER%
+set NAME_ARG=
+if not "%4"=="" set NAME_ARG=--name=%4
+..\..\bin\stats_speedup.exe all %REPS% %SEED% 10000000 %NAME_ARG%
 
 echo Done. Results are in results\raw\
 goto :eof

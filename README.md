@@ -41,11 +41,11 @@ arti503-parallel-statistics/
 │       ├── stats_race.cpp                 # no synchronisation (race conditions)
 │       ├── stats_lock.cpp                 # omp_lock_t and #pragma omp critical
 │       ├── stats_reduction_atomic.cpp     # #pragma omp atomic and reduction(+/min/max)
-│       └── stats_speedup.cpp              # all versions, 1/2/4/8 threads, speed-up & efficiency
+│       └── stats_speedup.cpp              # all versions, 1/2/4/8 threads, 3 input sizes: speed-up & efficiency
 ├── scripts/
 │   ├── run_all.sh                         # build + run everything (Linux / macOS / MSYS2)
 │   ├── run_all.bat                        # build + run everything (Windows cmd)
-│   └── plot_results.py                    # speed-up and efficiency charts
+│   └── plot_results.py                    # speed-up, efficiency, scalability and machine charts
 ├── results/
 │   ├── assignment2/                       # CSV results reported in Assignment 2
 │   ├── raw/                               # new runs from run_all are written here
@@ -62,47 +62,172 @@ arti503-parallel-statistics/
 | `src/parallel/stats_race.cpp` | Task 2 – parallel version with **no** synchronisation | console (`CSV,` lines) |
 | `src/parallel/stats_lock.cpp` | Task 3 – lock and critical, per iteration vs per thread | `lock_results.csv` |
 | `src/parallel/stats_reduction_atomic.cpp` | Task 3 – atomic (per iteration / per thread) and reduction | `atomic_reduction_results.csv` |
-| `src/parallel/stats_speedup.cpp` | Task 4 – scalability of all versions with 1, 2, 4, 8 threads | `speedup_results.csv` |
+| `src/parallel/stats_speedup.cpp` | Task 4 / Stage 3 – all versions with 1, 2, 4, 8 threads on 1, 10 and 100 million values | `speedup_results_<machine>.csv` |
 
-All programs take the same arguments: `[N] [reps] [seed]`. The lock, atomic/reduction and
-speed-up programs take a fourth one, `[N_per_iteration]` (default 10,000,000): the size used
-for the per-iteration versions, which are very slow at 100 million values.
+The programs take the arguments `[N] [reps] [seed]`. The lock and atomic/reduction programs take a
+fourth one, `[N_per_iteration]` (default 10,000,000): the size used for the per-iteration versions,
+which are very slow at 100 million values.
 
-## Build and run
+`stats_speedup` takes `[sizes] [reps] [seed] [N_per_iteration] [--name=machine]`. With no arguments
+it runs all three input sizes (1, 10 and 100 million) and saves everything in one file; `--name=intel_i7`
+saves it as `speedup_results_intel_i7.csv`. A list of sizes can also be given, e.g., `1000000,10000000`.
 
-**Windows (MSYS2 / MinGW g++)**
+## Getting started
 
-```bat
-g++ -O2 -std=c++17 -fopenmp src\sequential\stats_seq.cpp -o stats_seq.exe
-stats_seq.exe 100000000 5 42
+### 1. Requirements
+
+- **Git** – check with `git --version` (download from git-scm.com if needed)
+- **A C++ compiler with OpenMP**
+  - Windows: MSYS2 MinGW-w64 `g++` (check with `g++ --version`)
+  - macOS: Apple clang + Homebrew `libomp` (`brew install libomp`), or Homebrew `g++`
+  - Linux: `g++`
+- **VS Code** (recommended) with the C/C++ extension
+- **Python + matplotlib** (only for the charts): `pip install matplotlib`
+
+### 2. Clone the repository
+
+In a terminal:
+
+```bash
+git clone [repository URL]
+cd arti503-parallel-statistics
 ```
 
-or everything at once:
+Or in VS Code: **Source Control → Clone Repository**, paste the repository URL, choose a folder, then **Open**.
+
+### 3. Open the project in VS Code
+
+**File → Open Folder** → choose `arti503-parallel-statistics`, then open a terminal: **Terminal → New Terminal**.
+
+### 4. Build and run one program
+
+Create the `bin` folder once:
+
+```bash
+mkdir bin
+```
+
+**Windows (MSYS2 g++, VS Code terminal)**
 
 ```bat
-scripts\run_all.bat
+g++ -O2 -std=c++17 -fopenmp src\sequential\stats_seq.cpp -o bin\stats_seq.exe
+.\bin\stats_seq.exe 10000000 3
 ```
 
 **Linux**
 
 ```bash
-bash scripts/run_all.sh              # N = 100000000, reps = 5
-bash scripts/run_all.sh 10000000 3   # smaller and faster test
+g++ -O2 -std=c++17 -fopenmp src/sequential/stats_seq.cpp -o bin/stats_seq
+./bin/stats_seq 10000000 3
 ```
 
-**macOS (Apple clang + Homebrew libomp)**
+**macOS (Apple clang + libomp)**
 
 ```bash
-brew install libomp
+clang++ -O2 -std=c++17 -Xpreprocessor -fopenmp -I$(brew --prefix libomp)/include \
+        -L$(brew --prefix libomp)/lib -lomp src/sequential/stats_seq.cpp -o bin/stats_seq
+./bin/stats_seq 10000000 3
+```
+
+Every other program is built the same way; only the path and the name change
+(e.g., `src/parallel/stats_race.cpp` → `bin/stats_race`).
+
+> **Note:** the VS Code **Run (▷)** button does not add `-fopenmp`, so the parallel programs fail to
+> build with it. Use the terminal commands above.
+
+### 5. Stage 3 experiment (every member)
+
+Build and run the speed-up program once on your laptop. Use a short name for your machine:
+
+```bat
+g++ -O2 -std=c++17 -fopenmp src\parallel\stats_speedup.cpp -o bin\stats_speedup.exe
+.\bin\stats_speedup.exe --name=intel_i7
+```
+
+(macOS / Linux: build as in step 4, then `./bin/stats_speedup --name=apple_m1`.)
+
+It runs every version with 1, 2, 4 and 8 threads on 1, 10 and 100 million values (5 runs each) and
+saves all the results in `speedup_results_intel_i7.csv`. Move this file to `results/raw/` and push it
+(see *Working together* below). Close other programs while it runs; it can take several minutes.
+
+### 6. Run all experiments (optional)
+
+```bash
+bash scripts/run_all.sh [N] [reps] [N_iter] [machine]        # Linux / macOS / MSYS2 bash
+scripts\run_all.bat [N] [reps] [N_iter] [machine]            # Windows cmd / PowerShell
+```
+
+Defaults: N = 100000000, reps = 5, N_iter = 10000000. N is used by the sequential, race, lock and
+atomic/reduction programs; the speed-up program always runs the three input sizes.
+A quick test: `scripts\run_all.bat 10000000 3`.
+On macOS, set the compiler first:
+
+```bash
 CXX=clang++ OMPFLAGS="-Xpreprocessor -fopenmp -I$(brew --prefix libomp)/include -L$(brew --prefix libomp)/lib -lomp" bash scripts/run_all.sh
 ```
 
-**Charts**
+The new CSV files are written to `results/raw/` (the Assignment 2 results in `results/assignment2/` are not changed).
+
+### 7. Make the charts
 
 ```bash
-pip install matplotlib
 python scripts/plot_results.py
 ```
+
+It reads every `results/raw/speedup_results*.csv` file (or the Assignment 2 file if there is none) and
+saves the charts in `results/figures/`:
+
+| Chart | Shows |
+|---|---|
+| `speedup_<machine>.png` | Speed-up of every version on one machine (largest N) |
+| `efficiency_<machine>.png` | Efficiency of every version on one machine (largest N) |
+| `scalability_<machine>.png` | Speed-up of the reduction version for each input size |
+| `speedup_machines.png` | Speed-up of the reduction version on every machine (2+ files) |
+
+## Working together (Git workflow)
+
+**First time only**
+
+1. **Clone the repository** to your laptop:
+
+   ```bash
+   git clone [repository URL]
+   ```
+
+   (VS Code: **Source Control → Clone Repository**, paste the URL, choose a folder.)
+2. **Open the folder in VS Code:** **File → Open Folder** → `arti503-parallel-statistics`.
+
+**Every time you work**
+
+3. **Get the latest changes** before you start:
+
+   ```bash
+   git pull
+   ```
+
+   (VS Code: **Source Control → … → Pull**.)
+4. **Make your changes** – edit only the files of your own part.
+5. **Save them in Git** with a short message:
+
+   ```bash
+   git add .
+   git commit -m "Add Stage 3 results for Intel i7"
+   ```
+
+   (VS Code: write the message in **Source Control** and click **Commit**.)
+6. **Upload them:**
+
+   ```bash
+   git push
+   ```
+
+   (VS Code: **Sync Changes**.)
+
+Rules:
+
+- Do not upload build files (`bin/`, `.exe`); `.gitignore` already skips them.
+- Put new results in `results/raw/` with your machine in the file name, e.g., `speedup_results_intel_i7.csv`.
+- If `git push` is rejected, run `git pull` first, then push again.
 
 ## Results (Assignment 2)
 

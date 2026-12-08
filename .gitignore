@@ -1,0 +1,20 @@
+# build output
+bin/
+*.exe
+*.o
+*.out
+stats_seq
+stats_race
+stats_lock
+stats_reduction_atomic
+stats_speedup
+
+# console logs from run_all (CSV files are kept)
+results/raw/*_output.txt
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
