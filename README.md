@@ -8,6 +8,63 @@ Instructor: Dr. Rabab Alkhalifa
 
 ---
 
+## Quick start for Stage 3 – every member does only this
+
+You only need to run **one program** on your laptop and upload **one file**. The rest of this README is
+reference material.
+
+**Before you start (once):**
+- Ask Dima to add you as a collaborator on GitHub, and accept the invitation e-mail.
+- Install **Git** (git-scm.com) and make sure your compiler works:
+  - Windows: the MSYS2 `g++` from Assignment 2 (`g++ --version` should print a version).
+  - macOS: run `xcode-select --install` and `brew install libomp` in Terminal.
+- Plug your laptop in, set it to performance mode, and close other programs.
+
+Choose a short name for your machine, with no spaces, for example `dima_ultra7`, `sarah_m1` or `leena_m4`,
+and use it instead of `NAME` below.
+
+**Windows** (VS Code terminal or PowerShell):
+
+```bat
+git clone https://github.com/dima-alabido/arti503-parallel-statistics.git
+cd arti503-parallel-statistics
+mkdir bin
+g++ -O2 -std=c++17 -fopenmp src\parallel\stats_speedup.cpp -o bin\stats_speedup.exe
+.\bin\stats_speedup.exe --name=NAME
+move speedup_results_NAME.csv results\raw\
+git add results/raw
+git commit -m "Stage 3 results: NAME"
+git push
+```
+
+**macOS** (Terminal):
+
+```bash
+git clone https://github.com/dima-alabido/arti503-parallel-statistics.git
+cd arti503-parallel-statistics
+mkdir bin
+clang++ -O2 -std=c++17 -Xpreprocessor -fopenmp -I$(brew --prefix libomp)/include \
+        -L$(brew --prefix libomp)/lib -lomp src/parallel/stats_speedup.cpp -o bin/stats_speedup
+./bin/stats_speedup --name=NAME
+mv speedup_results_NAME.csv results/raw/
+git add results/raw
+git commit -m "Stage 3 results: NAME"
+git push
+```
+
+The program runs for several minutes and prints tables while it works; wait until it prints
+`Saved: speedup_results_NAME.csv`.
+
+**If something goes wrong:**
+- *"Please tell me who you are"* when you commit: run these two lines once (use the e-mail of your
+  GitHub account), then commit again:
+  `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`
+- *A sign-in window opens* when you push: sign in with your GitHub account.
+- *`git push` is rejected*: run `git pull`, then `git push` again.
+- *`g++` or `clang++` is not found*: the compiler is not installed or not in PATH (see "Before you start").
+
+**Finally:** send your CPU model, number of cores and RAM to Dima for `docs/hardware.md`.
+
 ## Overview
 
 The programs compute the **mean, standard deviation, minimum, maximum and median** of
@@ -258,7 +315,7 @@ Rules:
 Reference values (N = 100,000,000, seed 42):
 mean 500.032985 · std 288.671886 · min 0.000013 · max 999.999991 · median 500.028947
 
-**Race condition** (`stats_race.cpp`, Intel Core i7-8565U): without synchronisation the mean is wrong.
+**Race condition** (`stats_race.cpp`): without synchronisation the mean is wrong.
 
 | Threads | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|
@@ -287,5 +344,5 @@ laptops, each speed-up is calculated against the sequential time of the same lap
 ## Links
 
 - Video: [ARTI 503 Group 1 – project video on YouTube](https://youtu.be/Wl5Fiuj_Ea4)
-- Poster: [add `docs/poster.pdf`]
+- Poster: [Poster (PDF)](docs/poster.pdf)
 - Report: [add link or PDF]
