@@ -262,6 +262,6 @@ laptops, each speed-up is calculated against the sequential time of the same lap
 
 ## Links
 
-- Video: [YouTube link]
+- Video: [[YouTube link]](https://youtu.be/Wl5Fiuj_Ea4?si=UalBAa_lkBazq6Pc)
 - Poster: [add `docs/poster.pdf`]
 - Report: [add link or PDF]
