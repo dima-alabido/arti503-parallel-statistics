@@ -286,10 +286,6 @@ laptops, each speed-up is calculated against the sequential time of the same lap
 
 ## Links
 
-<<<<<<< HEAD
 - Video: [ARTI 503 Group 1 – project video on YouTube](https://youtu.be/Wl5Fiuj_Ea4)
-=======
-- Video: [[YouTube link]](https://youtu.be/Wl5Fiuj_Ea4?si=UalBAa_lkBazq6Pc)
->>>>>>> 6b3c270749655e8910969ff7dd79474f48cd35f6
 - Poster: [add `docs/poster.pdf`]
 - Report: [add link or PDF]
