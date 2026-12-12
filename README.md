@@ -14,7 +14,7 @@ You only need to run **one program** on your laptop and upload **one file**. The
 reference material.
 
 **Before you start (once):**
-- Ask Dima to add you as a collaborator on GitHub, and accept the invitation e-mail.
+- Ask the repository owner to add you as a collaborator on GitHub, and accept the invitation e-mail.
 - Install **Git** (git-scm.com) and make sure your compiler works:
   - Windows: the MSYS2 `g++` from Assignment 2 (`g++ --version` should print a version).
   - macOS: run `xcode-select --install` and `brew install libomp` in Terminal.
@@ -63,7 +63,7 @@ The program runs for several minutes and prints tables while it works; wait unti
 - *`git push` is rejected*: run `git pull`, then `git push` again.
 - *`g++` or `clang++` is not found*: the compiler is not installed or not in PATH (see "Before you start").
 
-**Finally:** send your CPU model, number of cores and RAM to Dima for `docs/hardware.md`.
+**Finally:** add a row for your laptop (CPU model, number of cores and RAM) to `docs/hardware.md` and push it, or send these details to the repository owner.
 
 ## Overview
 
