@@ -72,6 +72,30 @@ which are very slow at 100 million values.
 it runs all three input sizes (1, 10 and 100 million) and saves everything in one file; `--name=intel_i7`
 saves it as `speedup_results_intel_i7.csv`. A list of sizes can also be given, e.g., `1000000,10000000`.
 
+## Which files do I need? (Stage 3)
+
+Only **one program has to be run** in Stage 3: `stats_speedup.cpp`. The other programs were already run
+in Assignment 2, and their results are saved in `results/assignment2/`.
+
+| File | Run it in Stage 3? | What to do with it |
+|---|---|---|
+| `src/parallel/stats_speedup.cpp` | **Yes – every member, once** | Gives the sequential baseline (with the median), the parallel times, speed-up, efficiency and correctness for 1, 10 and 100 million values |
+| `src/sequential/stats_seq.cpp` | No | Describe it in the methodology (Section 3.2); link it in the appendix |
+| `src/parallel/stats_race.cpp` | No | Use `results/assignment2/race_results.csv` in the results (Section 4.2) |
+| `src/parallel/stats_lock.cpp` | No | Use `results/assignment2/lock_results.csv` in Section 4.2 |
+| `src/parallel/stats_reduction_atomic.cpp` | No | Use `results/assignment2/atomic_reduction_results.csv` in Section 4.2 |
+| `src/sequential/stats_seq_stage1_welford.cpp` | No | Stage 1 version, kept for reference only |
+| `scripts/plot_results.py` | Yes – once, after all results are pushed | Makes all the charts for the paper |
+| `scripts/run_all.sh` / `run_all.bat` | No (optional) | Re-runs every experiment; not needed for Stage 3 |
+
+**Your steps as a member**
+
+1. Clone the repository and open it in VS Code (see *Working together* below).
+2. Build and run `stats_speedup` on your laptop with your machine name (Getting started, step 5).
+3. Move your file `speedup_results_<machine>.csv` to `results/raw/`.
+4. Commit and push it.
+5. When all members have pushed their files, one member runs `python scripts/plot_results.py` and pushes the charts.
+
 ## Getting started
 
 ### 1. Requirements
@@ -89,11 +113,11 @@ saves it as `speedup_results_intel_i7.csv`. A list of sizes can also be given, e
 In a terminal:
 
 ```bash
-git clone [repository URL]
+git clone https://github.com/dima-alabido/arti503-parallel-statistics.git
 cd arti503-parallel-statistics
 ```
 
-Or in VS Code: **Source Control → Clone Repository**, paste the repository URL, choose a folder, then **Open**.
+Or in VS Code: **Source Control → Clone Repository**, paste `https://github.com/dima-alabido/arti503-parallel-statistics`, choose a folder, then **Open**.
 
 ### 3. Open the project in VS Code
 
@@ -191,7 +215,7 @@ saves the charts in `results/figures/`:
 1. **Clone the repository** to your laptop:
 
    ```bash
-   git clone [repository URL]
+   git clone https://github.com/dima-alabido/arti503-parallel-statistics.git
    ```
 
    (VS Code: **Source Control → Clone Repository**, paste the URL, choose a folder.)
@@ -262,6 +286,10 @@ laptops, each speed-up is calculated against the sequential time of the same lap
 
 ## Links
 
+<<<<<<< HEAD
+- Video: [ARTI 503 Group 1 – project video on YouTube](https://youtu.be/Wl5Fiuj_Ea4)
+=======
 - Video: [[YouTube link]](https://youtu.be/Wl5Fiuj_Ea4?si=UalBAa_lkBazq6Pc)
+>>>>>>> 6b3c270749655e8910969ff7dd79474f48cd35f6
 - Poster: [add `docs/poster.pdf`]
 - Report: [add link or PDF]
