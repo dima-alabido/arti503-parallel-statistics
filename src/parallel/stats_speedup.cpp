@@ -10,7 +10,9 @@
 //   speed-up    S(p) = T_seq / T(p)
 //   efficiency  E(p) = S(p) / p * 100%
 //   relative    S_rel(p) = T(1 thread) / T(p)
-// It also times the (sequential) median, used for the Amdahl's law limit.
+// It also times the median: the sequential median (std::nth_element) is the
+// baseline, and the parallel median (histogram-based selection, par_median)
+// runs with 1, 2, 4 and 8 threads and must return exactly the same value.
 //
 // Same dataset as src/sequential/stats_seq.cpp: uniform [0, 1000), mt19937_64, seed 42.
 //
@@ -24,7 +26,9 @@
 //         ./stats_speedup --name=intel_i7                  (all sizes, recommended)
 //         ./stats_speedup 1000000,10000000 3 --name=test   (quick test)
 // Output: console tables + speedup_results[_name].csv (all sizes in one file;
-//         the column median_s on the sequential rows is the median time)
+//         the column median_s on the sequential row is the sequential median
+//         time; the "Median - parallel (histogram)" rows hold the parallel
+//         median time, speed-up and efficiency)
 // ============================================================================
 #include <omp.h>
 
@@ -68,6 +72,77 @@ double seq_median_inplace(Vec& c) {
     double hi = c[mid];
     if (n % 2 == 1) return hi;
     double lo = *std::max_element(c.begin(), c.begin() + mid);
+    return 0.5 * (lo + hi);
+}
+
+// ----------------------------------------------------------------------------
+// Parallel median: histogram-based selection (exact, same value as above)
+//   1) parallel min and max (reduction)
+//   2) every thread counts its values in a PRIVATE histogram of B buckets;
+//      the private histograms are then added bucket by bucket, each thread
+//      owning a range of buckets -> no shared writes, no lock/critical/atomic
+//   3) a prefix sum over the B counts finds the bucket holding rank n/2
+//      (and n/2 - 1 when n is even)
+//   4) the values of that bucket (about n/B of them) are gathered in parallel
+//      and std::nth_element runs on this small set only
+// The data are only read, so no copy of the vector is needed.
+// ----------------------------------------------------------------------------
+static const int MED_BUCKETS = 65536;
+
+double par_median(const Vec& d) {
+    const long n = (long)d.size();
+    double mn = INF, mx = -INF;
+    #pragma omp parallel for schedule(static) reduction(min:mn) reduction(max:mx)
+    for (long i = 0; i < n; ++i) { if (d[i] < mn) mn = d[i]; if (d[i] > mx) mx = d[i]; }
+    if (mn == mx) return mn;
+
+    const int B = MED_BUCKETS;
+    const double scale = B / (mx - mn);
+    // monotonic: a larger value never lands in a smaller bucket, so ranks are kept
+    auto bucket = [=](double x) { int b = (int)((x - mn) * scale); return b < B ? b : B - 1; };
+
+    const int T = omp_get_max_threads();
+    std::vector<long> hist((size_t)T * B, 0), cnt(B, 0);
+    #pragma omp parallel
+    {
+        long* h = &hist[(size_t)omp_get_thread_num() * B];       // this thread's histogram
+        #pragma omp for schedule(static)
+        for (long i = 0; i < n; ++i) h[bucket(d[i])]++;
+        #pragma omp for schedule(static)                         // combine (implicit barrier above)
+        for (int b = 0; b < B; ++b) {
+            long s = 0;
+            for (int t = 0; t < T; ++t) s += hist[(size_t)t * B + b];
+            cnt[b] = s;
+        }
+    }
+
+    const long k_hi = n / 2, k_lo = (n % 2 == 0) ? n / 2 - 1 : k_hi;
+    long before = 0, before_lo = 0;
+    int b_lo = -1, b_hi = B - 1;
+    for (int b = 0; b < B; ++b) {
+        if (b_lo < 0 && before + cnt[b] > k_lo) { b_lo = b; before_lo = before; }
+        if (before + cnt[b] > k_hi) { b_hi = b; break; }
+        before += cnt[b];
+    }
+
+    Vec g;                                                       // values of buckets b_lo..b_hi
+    #pragma omp parallel
+    {
+        Vec local;
+        #pragma omp for schedule(static) nowait
+        for (long i = 0; i < n; ++i) {
+            int b = bucket(d[i]);
+            if (b >= b_lo && b <= b_hi) local.push_back(d[i]);
+        }
+        #pragma omp critical                                     // once per thread
+        g.insert(g.end(), local.begin(), local.end());
+    }
+
+    const long r_hi = k_hi - before_lo, r_lo = k_lo - before_lo;
+    std::nth_element(g.begin(), g.begin() + r_hi, g.end());
+    double hi = g[r_hi];
+    if (r_lo == r_hi) return hi;
+    double lo = *std::max_element(g.begin(), g.begin() + r_hi);
     return 0.5 * (lo + hi);
 }
 
@@ -308,9 +383,9 @@ void benchmark(const Vec& d, int reps, const std::vector<Version>& versions, FIL
     std::printf("Sequential baseline T_seq (mean+std+min+max) = %.6f s\n", seq.total);
     std::printf("  mean %.6f | std %.6f | min %.6f | max %.6f\n", seq.mean, seq.sd, seq.mn, seq.mx);
 
-    double tmed = 0.0;
-    if (time_median) {                                   // Section 3.3: median is sequential
-        Vec c = d; double med = 0.0;
+    double tmed = 0.0, med = 0.0;
+    if (time_median) {                                   // sequential median = baseline
+        Vec c = d;
         for (int r = 0; r < reps; ++r) {
             c = d;                                       // copy not timed
             double a = omp_get_wtime(); med = seq_median_inplace(c);
@@ -350,6 +425,32 @@ void benchmark(const Vec& d, int reps, const std::vector<Version>& versions, FIL
             std::fprintf(csv, "%zu,%s,%d,%s,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.2f,%.6f,%.2f,\n", d.size(),
                          NAMES[v], p, ok ? "Yes" : "No", avg.mean, avg.sd, avg.mn, avg.mx, avg.total,
                          row.sp, row.eff, row.sp_rel, row.eff_rel);
+            std::fflush(stdout); std::fflush(csv);
+        }
+    }
+
+    if (time_median) {   // parallel median vs sequential median (exact match required)
+        const char* MED = "Median - parallel (histogram)";
+        double t1 = 0.0;
+        std::printf("\n%-30s %3s %7s %11s %9s %11s %9s %11s\n", "Median", "p", "Correct",
+                    "Time(s)", "Speedup", "Effic.(%)", "S_rel", "E_rel(%)");
+        std::printf("%-30s %3d %7s %11.6f %9.3f %11.2f %9s %11s\n", "Median - sequential", 1, "Yes",
+                    tmed, 1.0, 100.0, "-", "-");
+        for (int p : threads_list) {
+            omp_set_num_threads(p);
+            par_median(d);                               // warm-up for this thread count
+            double avg = 0.0; bool ok = true;
+            for (int r = 0; r < reps; ++r) {
+                double a = omp_get_wtime(); double m = par_median(d);
+                avg += (omp_get_wtime() - a) / reps;
+                ok = ok && (m == med);
+            }
+            if (p == 1) t1 = avg;
+            double sp = tmed / avg, sp_rel = t1 / avg;
+            std::printf("%-30s %3d %7s %11.6f %9.3f %11.2f %9.3f %11.2f\n", MED, p, ok ? "Yes" : "NO",
+                        avg, sp, 100.0 * sp / p, sp_rel, 100.0 * sp_rel / p);
+            std::fprintf(csv, "%zu,%s,%d,%s,,,,,%.6f,%.6f,%.2f,%.6f,%.2f,%.6f\n", d.size(), MED, p,
+                         ok ? "Yes" : "No", avg, sp, 100.0 * sp / p, sp_rel, 100.0 * sp_rel / p, avg);
             std::fflush(stdout); std::fflush(csv);
         }
     }

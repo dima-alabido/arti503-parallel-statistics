@@ -81,7 +81,11 @@ The experiments show:
 
 - Standard deviation uses the **two-pass** method (population std). Welford's single-pass method
   depends on the previous iteration, so it cannot be split across threads.
-- The **median** stays sequential (`std::nth_element`) in every version.
+- The **median** cannot be built from per-thread partial results, so it is not part of the
+  synchronisation comparison. The sequential median (`std::nth_element`) is the baseline, and
+  `stats_speedup.cpp` also runs a **parallel median** (histogram-based selection: private
+  per-thread histograms, then `nth_element` on the one bucket that holds the middle value).
+  It must return exactly the same value as the sequential median.
 - Each experiment is repeated 5 times (race: 3 times) and the average time is reported.
   Data generation is not timed.
 
@@ -136,7 +140,7 @@ in Assignment 2, and their results are saved in `results/assignment2/`.
 
 | File | Run it in Stage 3? | What to do with it |
 |---|---|---|
-| `src/parallel/stats_speedup.cpp` | **Yes – every member, once** | Gives the sequential baseline (with the median), the parallel times, speed-up, efficiency and correctness for 1, 10 and 100 million values |
+| `src/parallel/stats_speedup.cpp` | **Yes – every member, once** | Gives the sequential baseline, the sequential and parallel median, the parallel times, speed-up, efficiency and correctness for 1, 10 and 100 million values |
 | `src/sequential/stats_seq.cpp` | No | Describe it in the methodology (Section 3.2); link it in the appendix |
 | `src/parallel/stats_race.cpp` | No | Use `results/assignment2/race_results.csv` in the results (Section 4.2) |
 | `src/parallel/stats_lock.cpp` | No | Use `results/assignment2/lock_results.csv` in Section 4.2 |
@@ -335,8 +339,8 @@ much slower than the sequential one (on the Apple M4, lock with 8 threads: 17.9 
 10 million values).
 
 **Main finding:** where you synchronise matters more than how. Each thread should work on its own
-partial result and combine it once. The median stays sequential, so by Amdahl's law it limits the
-speed-up of the whole program.
+partial result and combine it once. In Assignment 2 the median stayed sequential, so by Amdahl's
+law it limited the speed-up of the whole program; Stage 3 adds a parallel median.
 
 Machines used: see [`docs/hardware.md`](docs/hardware.md). Because the experiments ran on different
 laptops, each speed-up is calculated against the sequential time of the same laptop.
