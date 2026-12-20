@@ -6,7 +6,7 @@ Instructor: Dr. Rabab Alkhalifa
 
 **Team:** Shahd Algharyafe (Leader) · Dima Alabido · Amjad Alobaid · Leena Alibrahim · Reem AlTheeb · Fatima Almustafa · Sarah Alsubaie · Rawan Alqattan
 
-**Project video:** https://youtu.be/Wl5Fiuj_Ea4 · **Poster:** [docs/poster.pdf](docs/poster.pdf)
+**Final paper:** [docs/final_report.pdf](docs/final_report.pdf) · **Project video:** https://youtu.be/Wl5Fiuj_Ea4 · **Poster:** [docs/poster.pdf](docs/poster.pdf)
 
 ---
 
@@ -63,6 +63,7 @@ arti503-parallel-statistics/
 │   ├── raw/                               # Stage 3 results (one file per machine)
 │   └── figures/                           # charts made by plot_results.py
 └── docs/
+    ├── final_report.pdf                   # Stage 3 final paper
     ├── hardware.md                        # machines used in each stage
     └── poster.pdf                         # project poster
 ```
