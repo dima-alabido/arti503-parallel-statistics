@@ -6,7 +6,7 @@ Instructor: Dr. Rabab Alkhalifa
 
 **Team:** Shahd Algharyafe (Leader) · Dima Alabido · Amjad Alobaid · Leena Alibrahim · Reem AlTheeb · Fatima Almustafa · Sarah Alsubaie · Rawan Alqattan
 
-**Final paper:** [docs/final_report.pdf](docs/final_report.pdf) · **Project video:** https://youtu.be/Wl5Fiuj_Ea4 · **Poster:** [docs/poster.pdf](docs/poster.pdf)
+**Final paper:** [docs/ARTI503_Stage3_Paper.pdf](docs/ARTI503_Stage3_Paper.pdf) · **Project video:** https://youtu.be/Wl5Fiuj_Ea4 · **Poster:** [docs/poster.pdf](docs/poster.pdf)
 
 ---
 
